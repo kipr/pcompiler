@@ -4,13 +4,14 @@ ARG DEBIAN_IMAGE=debian:13.6
 FROM ${DEBIAN_IMAGE} AS toolchain
 
 # ca-certificates: the KIPR apt repo below is served over https.
-# dpkg-dev: dpkg-shlibdeps, which cpack uses to generate the package's Depends.
+# dpkg-dev, file: cpack runs dpkg-shlibdeps on the ELF files that `file` finds, to generate the package's Depends.
 RUN dpkg --add-architecture arm64 \
     && apt-get update \
     && apt-get install -y \
         ca-certificates \
         cmake \
         dpkg-dev \
+        file \
         g++-aarch64-linux-gnu \
         gcc-aarch64-linux-gnu \
         make \
@@ -29,11 +30,9 @@ RUN apt-get update \
 # Not built by default; select it with `--target dev` (.devcontainer/devcontainer.json does this).
 FROM toolchain AS dev
 
-# file: check that build outputs are aarch64
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         bubblewrap ca-certificates curl fd-find fish fzf git jq openssh-client ripgrep wget \
-        file \
     && ln -s "$(command -v fdfind)" /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 

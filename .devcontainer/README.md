@@ -6,8 +6,8 @@ A Debian 13 container for cross-compiling pcompiler for the Wombat (aarch64), wi
 
 The image is the `dev` stage of the repo's root [`Dockerfile`](../Dockerfile):
 
-- `toolchain` stage (shared with the plain builder): `cmake`, `make`, `dpkg-dev` (cpack uses its `dpkg-shlibdeps` to generate the package's dependencies), the `aarch64-linux-gnu` GCC cross compilers, `qt6-base-dev:arm64`, and libkar (pinned in the `Dockerfile`) from KIPR's apt repo, `apt.kipr.dev`. The repo is configured by [`apt/kipr.sources`](../apt/kipr.sources) and trusted through the committed public key [`apt/kipr-archive-keyring.gpg`](../apt/kipr-archive-keyring.gpg).
-- `dev` stage: shell and dev tools (`fish`, `git`, `ripgrep`, `fd`, `fzf`, `jq`, `curl`, `ssh`, `file` to check output architecture), `bubblewrap` for the agent sandboxes, Claude Code, and the Codex CLI. You work as user `code` (UID 1000, home `/home/code`).
+- `toolchain` stage (shared with the plain builder): `cmake`, `make`, `dpkg-dev` and `file` (cpack uses them to generate the package's dependencies; `file lib/libpcompiler.so` also checks the output architecture), the `aarch64-linux-gnu` GCC cross compilers, `qt6-base-dev:arm64`, and libkar (pinned in the `Dockerfile`) from KIPR's apt repo, `apt.kipr.dev`. The repo is configured by [`apt/kipr.sources`](../apt/kipr.sources) and trusted through the committed public key [`apt/kipr-archive-keyring.gpg`](../apt/kipr-archive-keyring.gpg).
+- `dev` stage: shell and dev tools (`fish`, `git`, `ripgrep`, `fd`, `fzf`, `jq`, `curl`, `ssh`), `bubblewrap` for the agent sandboxes, Claude Code, and the Codex CLI. You work as user `code` (UID 1000, home `/home/code`).
 - `builder` stage (last, so it is the default for `docker build .`): the image the top-level Readme's Docker workflow uses. It is unchanged.
 
 ## Opening it
