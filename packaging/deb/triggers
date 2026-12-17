@@ -1,0 +1,4 @@
+# Refresh the dynamic linker's cache on install, upgrade, or removal:
+# pco needs libpcompiler.so, which this package installs in /usr/local/lib.
+# libc-bin runs ldconfig; noawait lets dpkg finish configuring pcompiler without waiting.
+activate-noawait ldconfig

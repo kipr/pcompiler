@@ -1,12 +1,16 @@
 # Cross-compile toolchain for the Wombat (aarch64), shared by the dev and builder stages.
-FROM debian:13.6 AS toolchain
+# CI overrides DEBIAN_IMAGE with a registry mirror (.github/workflows/debian-package.yml).
+ARG DEBIAN_IMAGE=debian:13.6
+FROM ${DEBIAN_IMAGE} AS toolchain
 
 # ca-certificates: the KIPR apt repo below is served over https.
+# dpkg-dev: dpkg-shlibdeps, which cpack uses to generate the package's Depends.
 RUN dpkg --add-architecture arm64 \
     && apt-get update \
     && apt-get install -y \
         ca-certificates \
         cmake \
+        dpkg-dev \
         g++-aarch64-linux-gnu \
         gcc-aarch64-linux-gnu \
         make \

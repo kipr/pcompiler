@@ -23,18 +23,44 @@ sudo dpkg --add-architecture arm64
 sudo install -Dm644 apt/kipr-archive-keyring.gpg /etc/apt/keyrings/kipr-archive-keyring.gpg
 sudo install -Dm644 apt/kipr.sources /etc/apt/sources.list.d/kipr.sources
 sudo apt update
-sudo apt install make cmake gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qt6-base-dev:arm64 libkar:arm64
+sudo apt install make cmake dpkg-dev gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qt6-base-dev:arm64 libkar:arm64
 cmake -Bbuild -DCMAKE_TOOLCHAIN_FILE=toolchain/aarch64-linux-gnu.cmake .
 cmake --build build -j "$(nproc)"
+cd build && DEB_HOST_ARCH=arm64 cpack -G DEB   # builds pcompiler_<version>_arm64.deb
 ```
 
 Build in the devcontainer: see [.devcontainer/README.md](.devcontainer/README.md).
 
-Build with Docker:
+Build with Docker (the same commands CI runs; the package lands in `build/deb`):
 
 ```bash
-docker build -t pcompiler-builder .
-docker run --rm --mount type=bind,source=.,destination=/src/ pcompiler-builder sh -c 'cmake -B/src/build -DCMAKE_TOOLCHAIN_FILE=/src/toolchain/aarch64-linux-gnu.cmake /src && cmake --build /src/build -j "$(nproc)" && cd /src/build && cpack'
+docker build --target builder -t pcompiler-builder .
+docker run --rm --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/src" \
+  --workdir /src pcompiler-builder sh -ec '
+    cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE=toolchain/aarch64-linux-gnu.cmake
+    cmake --build build/ci --parallel
+    DEB_HOST_ARCH=arm64 cpack -G DEB --config build/ci/CPackConfig.cmake -B build/deb
+  '
+```
+
+## Debian releases for Wombat
+
+The [Debian package workflow](.github/workflows/debian-package.yml) runs on
+pull requests and pushes to `master`. It builds the `arm64` `.deb`, uploads it
+as a workflow artifact, and tests installing and running it on Debian 13 arm64.
+Pushing a `v`-prefixed tag also publishes that tested package to GitHub
+Releases, provided the tag matches the version inside the package.
+
+To release, bump the version in `CMakeLists.txt` and merge it into `master`.
+The workflow only creates new releases; it will not overwrite an existing one.
+After CI passes, tag the merged commit and push the tag (example for `1.0.2`):
+
+```bash
+git switch master
+git pull --ff-only
+git tag -a v1.0.2 -m 'Release 1.0.2'
+git push origin v1.0.2
 ```
 
 # Old instructions
