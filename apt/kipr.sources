@@ -3,4 +3,4 @@ URIs: https://apt.kipr.dev
 Suites: trixie
 Components: main
 Architectures: arm64
-Signed-By: /etc/apt/keyrings/kipr-archive-keyring.gpg
+Signed-By: /usr/share/keyrings/kipr-archive-keyring.gpg
