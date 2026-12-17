@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://apt.kipr.dev
+Suites: trixie
+Components: main
+Architectures: arm64
+Signed-By: /etc/apt/keyrings/kipr-archive-keyring.gpg

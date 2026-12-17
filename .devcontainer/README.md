@@ -6,8 +6,8 @@ A Debian 13 container for cross-compiling pcompiler for the Wombat (aarch64), wi
 
 The image is the `dev` stage of the repo's root [`Dockerfile`](../Dockerfile):
 
-- `toolchain` stage (shared with the plain builder): `cmake`, `make`, the `aarch64-linux-gnu` GCC cross compilers, `qt6-base-dev:arm64`, and libkar 1.0.1 (downloaded and checksum-verified).
-- `dev` stage: shell and dev tools (`fish`, `git`, `ripgrep`, `fd`, `fzf`, `jq`, `curl`, `ssh`, `file` to check output architecture, `gnupg`), `bubblewrap` for the agent sandboxes, Claude Code, and the Codex CLI. You work as user `code` (UID 1000, home `/home/code`).
+- `toolchain` stage (shared with the plain builder): `cmake`, `make`, the `aarch64-linux-gnu` GCC cross compilers, `qt6-base-dev:arm64`, and libkar (pinned in the `Dockerfile`) from KIPR's apt repo, `apt.kipr.dev`. The repo is configured by [`apt/kipr.sources`](../apt/kipr.sources) and trusted through the committed public key [`apt/kipr-archive-keyring.gpg`](../apt/kipr-archive-keyring.gpg).
+- `dev` stage: shell and dev tools (`fish`, `git`, `ripgrep`, `fd`, `fzf`, `jq`, `curl`, `ssh`, `file` to check output architecture), `bubblewrap` for the agent sandboxes, Claude Code, and the Codex CLI. You work as user `code` (UID 1000, home `/home/code`).
 - `builder` stage (last, so it is the default for `docker build .`): the image the top-level Readme's Docker workflow uses. It is unchanged.
 
 ## Opening it
@@ -60,5 +60,6 @@ Containers using these volumes write to the same files, so sessions running at t
 
 - **Sandbox security options.** The container runs with `seccomp=unconfined` and `systempaths=unconfined` so the bubblewrap sandboxes used by Claude Code and Codex work. This turns off Docker's syscall filter and its masking of `/proc` and `/sys` paths for this container.
 - **`build/` directory from the Docker workflow.** The top-level Readme's `docker run` command configures CMake at `/src`, while the devcontainer mounts the repo at `/workspaces/pcompiler`. CMake refuses to reuse a `build/` directory configured at the other path; delete `build/` (or use another `-B` directory) when switching between the two.
+- **KIPR apt signing key.** The current signing subkey expires 2031-12-16. When KIPR rotates it, replace `apt/kipr-archive-keyring.gpg` with the new key from `https://apt.kipr.dev/kipr-archive-keyring.gpg` and rebuild. Until then, `apt-get update` fails on the repo.
 - **Hardware.** No USB devices are passed through, so you can't deploy to a Wombat from inside the container. Copy the `.deb` from the host instead.
 - **SELinux hosts.** The workspace mount worked unlabeled under Docker on Fedora. With Podman or an SELinux-enabled Docker daemon, you may need `--security-opt=label=disable` in `runArgs`.
