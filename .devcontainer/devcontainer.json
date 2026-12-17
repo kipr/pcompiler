@@ -6,6 +6,7 @@
     "context": "..",
     "target": "dev"
   },
+  "remoteUser": "code",
   // Agent logins live in shared named volumes, reused by every devcontainer on this machine.
   "mounts": [
     "source=claude-config,target=/home/code/.claude,type=volume",
