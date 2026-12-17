@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(pcompiler VERSION 1.0.1)
+project(pcompiler VERSION 1.0.2)
 
 option(docker_cross "Cross compile option for docker container" OFF)
 
@@ -64,5 +64,12 @@ set(CPACK_GENERATOR "DEB")
 set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE arm64)
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "KISS Institute for Practical Robotics")
 set(CPACK_PACKAGING_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX})
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "libkar, libqt6core6t64 (>= 6.8.0), libc6, libgcc-s1, libstdc++6")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+# dpkg-shlibdeps adds the Qt, libc, and libstdc++ dependencies to this list.
+# cpack skips it silently if dpkg-dev is missing; scripts/verify-deb.sh catches that.
+# libkar ships no shlibs file, so shlibdeps can't name it; list it here.
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libkar (>= 1.0.1)")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+# The loader needs its cache refreshed for libraries under /usr/local/lib.
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_SOURCE_DIR}/packaging/deb/triggers")
 include(CPack)

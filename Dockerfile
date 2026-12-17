@@ -1,33 +1,38 @@
 # Cross-compile toolchain for the Wombat (aarch64), shared by the dev and builder stages.
-FROM debian:13.6 AS toolchain
+# CI overrides DEBIAN_IMAGE with a registry mirror (.github/workflows/debian-package.yml).
+ARG DEBIAN_IMAGE=debian:13.6
+FROM ${DEBIAN_IMAGE} AS toolchain
 
+# ca-certificates: the KIPR apt repo below is served over https.
+# dpkg-dev, file: cpack runs dpkg-shlibdeps on the ELF files that `file` finds, to generate the package's Depends.
 RUN dpkg --add-architecture arm64 \
-    && apt update \
-    && apt install -y \
+    && apt-get update \
+    && apt-get install -y \
+        ca-certificates \
         cmake \
+        dpkg-dev \
+        file \
         g++-aarch64-linux-gnu \
         gcc-aarch64-linux-gnu \
         make \
         qt6-base-dev:arm64 \
-        wget \
     && rm -rf /var/lib/apt/lists/*
 
-# TODO Set up a proper APT repo for KIPR packages
-RUN wget 'https://github.com/kipr/libkar/releases/download/v1.0.1/libkar-1.0.1-Linux.deb' \
-    && printf '8a8cbffa139ffcc63e7bf2beee6958988893da421e48284fa5f7d132e18b33ba libkar-1.0.1-Linux.deb' > libkar.CHECKSUM \
-    && sha256sum -c libkar.CHECKSUM \
-    && apt install ./libkar-1.0.1-Linux.deb \
-    && rm libkar-1.0.1-Linux.deb libkar.CHECKSUM
+# KIPR's apt repo; the same files set up a local build (Readme.md).
+# --chmod: apt ignores a keyring its _apt user can't read.
+COPY --chmod=0644 apt/kipr-archive-keyring.gpg /etc/apt/keyrings/
+COPY --chmod=0644 apt/kipr.sources /etc/apt/sources.list.d/
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libkar:arm64=1.0.2 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Devcontainer: the toolchain plus dev tools and agent CLIs.
 # Not built by default; select it with `--target dev` (.devcontainer/devcontainer.json does this).
 FROM toolchain AS dev
 
-# file: check that build outputs are aarch64. gnupg: kept from the previous devcontainer.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         bubblewrap ca-certificates curl fd-find fish fzf git jq openssh-client ripgrep wget \
-        file gnupg \
     && ln -s "$(command -v fdfind)" /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 
